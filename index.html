@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>골프 코스 시뮬레이터 — Google AI Studio(Gemini)로 만든 해안 골프 홀 3D 샷 플래너</title>
+<meta name="description" content="가상의 해안 골프장 '해무곶 링크스'에서 2D 지도로 샷을 계획하고 3D로 공 궤적을 확인하는 골프 시뮬레이터. Gemini AI 캐디가 클럽·조준·힘을 추천하고 새 홀을 설계합니다. 무료, 설치 없음, 한국어/영어.">
+<meta name="keywords" content="골프 게임, 골프 시뮬레이터, 3D 골프, 샷 플래너, 웹 게임, Three.js, Google AI Studio, Gemini API, AI 캐디, golf simulator">
+<link rel="canonical" href="https://djai32521.github.io/Course_Golf_3D/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="골프 코스 시뮬레이터 — 해안 골프 홀 2D/3D 샷 플래너">
+<meta property="og:description" content="바닷가 도그레그 홀에서 2D로 계획하고 3D로 친다! Gemini AI 캐디와 함께하는 골프 시뮬레이터.">
+<meta property="og:url" content="https://djai32521.github.io/Course_Golf_3D/">
+<meta property="og:image" content="https://djai32521.github.io/Course_Golf_3D/og.png">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛳</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"골프 코스 시뮬레이터 (Course Golf 3D)","url":"https://djai32521.github.io/Course_Golf_3D/","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"genre":"Golf simulation","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"가상의 해안 골프 홀에서 2D 지도로 샷을 계획하고 Three.js 3D로 공 궤적을 보는 골프 시뮬레이터. Google AI Studio Gemini API가 AI 캐디와 홀 설계를 맡습니다."}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="cv" aria-label="3D course"></canvas>
+
+<header class="top">
+  <div class="brand"><span class="logo">⛳</span><div><b data-i18n="appName">골프 코스 시뮬레이터</b><small data-i18n="tagline">해무곶 링크스 · 2D 플랜 + 3D 샷 · Gemini AI 캐디</small></div></div>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden>DEMO</span>
+    <button id="soundBtn" class="ghost icon" aria-label="sound">🔊</button>
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<div id="hud" class="hud" hidden>
+  <div class="card holeCard">
+    <div class="hn"><b id="hName">7번 홀</b><span id="hPar">PAR 4</span></div>
+    <div class="hs"><span><small data-i18n="stroke">타수</small><b id="hStroke">1</b></span><span><small data-i18n="toPin">핀까지</small><b id="hDist">0m</b></span><span><small data-i18n="lie">라이</small><b id="hLie">티</b></span><span class="wind"><small data-i18n="wind">바람</small><b><i id="windArrow">↑</i> <em id="windV">0</em></b></span></div>
+    <div class="total" id="hTotal"></div>
+  </div>
+  <div class="plan card">
+    <div class="ph"><b data-i18n="planner">🗺️ 2D 샷 플래너</b><small data-i18n="planHint">지도를 눌러 목표 지점 지정</small></div>
+    <canvas id="map" width="260" height="520"></canvas>
+  </div>
+  <div class="caddie card" id="caddie">
+    <div class="ch"><b data-i18n="caddieT">🧢 AI 캐디</b><button id="askBtn" class="primary sm" data-i18n="ask">조언 받기</button></div>
+    <p id="caddieTxt" class="muted" data-i18n="caddieEmpty">버튼을 누르면 Gemini 캐디가 바람·라이·해저드를 보고 클럽과 조준을 추천합니다.</p>
+    <button id="applyBtn" class="ghost sm" hidden data-i18n="apply">✅ 추천대로 세팅</button>
+  </div>
+  <div class="ctrl" id="ctrl">
+    <div class="clubs"><button class="sm" data-a="club-">◀</button><b id="clubV">드라이버</b><small id="carryV">230m</small><button class="sm" data-a="club+">▶</button></div>
+    <div class="pow"><span data-i18n="power">힘</span><button class="sm" data-a="pow-">−</button><div class="pbar"><span id="powBar"></span><b id="powV">100%</b></div><button class="sm" data-a="pow+">+</button></div>
+    <div class="aimc"><span data-i18n="aim">조준</span><button class="sm" data-a="aimL">↺</button><button class="sm" data-a="aimR">↻</button></div>
+    <button id="swingBtn" class="primary swing" data-i18n="swing">🏌️ 스윙</button>
+    <button id="viewBtn" class="ghost sm" data-i18n="viewTop">🛰️ 위에서</button>
+  </div>
+  <div class="meter" id="meter" hidden><div class="zone"></div><div class="needle" id="needle"></div><small data-i18n="meterHint">가운데에서 Space/스윙을 한 번 더!</small></div>
+  <div class="hint" id="hint" data-i18n="hint">←→ 조준 · ↑↓ 클럽 · Q/E 힘 · Space 두 번 스윙(가운데 타이밍) · 지도 클릭으로 목표</div>
+</div>
+
+<section id="startScr" class="overlay">
+  <div class="panel">
+    <div class="kick" data-i18n="kick">AI STUDIO 게임 · 골프 코스 시뮬레이터</div>
+    <h1 data-i18n="heroTitle">바닷가 도그레그,<br><em>2D로 계획하고 3D로 친다</em></h1>
+    <p class="muted" data-i18n="heroSub">가상의 해안 골프장 ‘해무곶 링크스’ 3홀 라운드. 2D 지도에서 목표를 찍고, 바람과 해저드를 읽고, 타이밍에 맞춰 스윙하세요. Gemini 캐디가 클럽을 골라 주고 새 홀도 설계해 줍니다.</p>
+    <div class="holes" id="holes"></div>
+    <div class="gen card">
+      <div class="head"><h3 data-i18n="designT">✨ Gemini 코스 디자이너</h3><span id="srcTag" class="tag"></span></div>
+      <div class="genrow"><input id="themeIn" data-i18n-ph="themePh" placeholder="홀 콘셉트 (예: 등대를 넘기는 파3, 바람 센 절벽 파5)"><button id="designBtn" class="ghost" data-i18n="design">새 홀 설계</button></div>
+      <p id="designTxt" class="muted small"></p>
+    </div>
+    <div class="row"><button id="startBtn" class="primary big" data-i18n="start">⛳ 라운드 시작</button></div>
+    <ul class="howto">
+      <li data-i18n="how1">🗺️ 오른쪽 2D 지도를 눌러 목표 지점 지정</li>
+      <li data-i18n="how2">🏌️ Space(스윙) 한 번 → 바늘이 가운데 올 때 한 번 더</li>
+      <li data-i18n="how3">🌬️ 바람·라이(러프·벙커)가 비거리와 휘어짐을 바꿔요</li>
+      <li data-i18n="how4">🌊 바다는 1벌타, OB는 1벌타 + 원위치</li>
+    </ul>
+  </div>
+</section>
+
+<section id="endScr" class="overlay" hidden>
+  <div class="panel">
+    <div class="kick" id="endKick" data-i18n="holeOut">홀 아웃!</div>
+    <h1 id="endTitle">파</h1>
+    <div class="kpis" id="endKpis"></div>
+    <table class="card" id="scoreTbl"></table>
+    <div class="card report">
+      <div class="head"><h3 data-i18n="reviewT">🧢 캐디의 홀 리뷰</h3><button id="reviewBtn" class="primary sm" data-i18n="review">리뷰 받기</button></div>
+      <div id="review" class="muted" data-i18n="reviewEmpty">버튼을 누르면 Gemini 캐디가 이번 홀의 샷을 하나씩 돌아보고 다음 홀 공략을 알려 줍니다.</div>
+    </div>
+    <div class="row"><button id="nextBtn" class="primary big" data-i18n="next">➡️ 다음 홀</button><button id="menuBtn" class="ghost big" data-i18n="menu">🏠 처음으로</button></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <span data-i18n="foot">API 키는 이 브라우저(localStorage)에만 저장되며 Google Gemini API 외 어디에도 전송되지 않습니다. 코스는 가상의 골프장입니다.</span>
+  <a href="https://github.com/djai32521/Course_Golf_3D" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp">Google AI Studio(aistudio.google.com) → Get API key에서 무료로 발급받을 수 있습니다. 키가 없어도 기본 3홀로 플레이할 수 있어요.</p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span>
+      <select id="modelSel">
+        <option value="gemini-4-neon">gemini-4-neon — 기본 · 빠름</option>
+        <option value="gemini-4-carbon">gemini-4-carbon — 최고 성능</option>
+        <option value="gemini-helium">gemini-helium — 가벼움</option>
+        <option value="custom" data-i18n="customModel">직접 입력…</option>
+      </select>
+    </label>
+    <input id="modelCustom" placeholder="model name" hidden>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<div id="pop" class="pop"></div>
+<script src="i18n.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
