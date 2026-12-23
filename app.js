@@ -185,7 +185,7 @@ function buildHole() {
   flag = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ color: 0xe63946, side: THREE.DoubleSide })); flag.position.copy(W3(p.x, p.y, ph + 2.7)); flag.userData.base = fg.attributes.position.array.slice(); holeGroup.add(flag);
   const cup = new THREE.Mesh(new THREE.CircleGeometry(0.3, 20), new THREE.MeshBasicMaterial({ color: 0x111111 })); cup.rotation.x = -Math.PI / 2; cup.position.copy(W3(p.x, p.y, ph + 0.03)); holeGroup.add(cup);
   // 티 마커
-  for (const s of [-3, 3]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshStandardMaterial({ color: 0x2255ff })); m.position.copy(W3(cx(0) + s, 1, heightAt(cx(0) + s, 1) + 0.3)); holeGroup.add(m); }
+  for (const s of [-3, 3]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0x2255ff })); m.position.copy(W3(cx(0) + s, 1, heightAt(cx(0) + s, 1) + 0.3)); holeGroup.add(m); }
   // 나무(OB 쪽)
   const treeGeo = new THREE.ConeGeometry(2.4, 7, 7), trunkGeo = new THREE.CylinderGeometry(0.35, 0.45, 2);
   const tm = new THREE.MeshLambertMaterial({ color: 0x245c35 }), bm = new THREE.MeshLambertMaterial({ color: 0x6b4a2b });
@@ -400,8 +400,8 @@ function updateCamera(dt) {
   } else {
     const tg = target(), dir = new THREE.Vector3(Math.sin(G.aim), 0, -Math.cos(G.aim));
     const putt = CLUBS[G.club].id === "PT", d = planDist();
-    pos = b.clone().addScaledVector(dir, putt ? -7 : -10).add(new THREE.Vector3(0, putt ? 3.2 : 4.5, 0));
-    look = putt ? W3(tg.x, tg.y, heightAt(tg.x, tg.y)).lerp(b, 0.2) : b.clone().addScaledVector(dir, Math.min(25, d * 0.5));
+    pos = b.clone().addScaledVector(dir, putt ? -7 : -13).add(new THREE.Vector3(0, putt ? 3.2 : 5.5, 0));
+    look = putt ? W3(tg.x, tg.y, heightAt(tg.x, tg.y)).lerp(b, 0.2) : b.clone().addScaledVector(dir, Math.min(14, d * 0.5));
   }
   const k = camSnap ? 1 : 1 - Math.exp(-dt * (G.phase === "flight" ? 5 : 2.6));
   camPos.lerp(pos, k); camLook.lerp(look, k); camSnap = false;
